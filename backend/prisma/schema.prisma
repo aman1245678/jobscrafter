@@ -1,0 +1,161 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CANDIDATE
+  EMPLOYER
+  ADMIN
+}
+
+model User {
+  id              String         @id @default(cuid())
+  name            String
+  email           String         @unique
+  phone           String?
+  passwordHash    String
+  role            UserRole       @default(CANDIDATE)
+  location        String         @default("Patna, Bihar")
+  roleTitle       String         @default("Job Seeker")
+  avatarUrl       String?
+  profileComplete Int            @default(80)
+  isVerified      Boolean        @default(false)
+  isSuspended     Boolean        @default(false)
+
+  // Candidate resume & public portfolio fields
+  username          String?        @unique
+  isPublicPortfolio Boolean        @default(true)
+  portfolioTheme    String         @default("royal")
+  headline          String?
+  linkedinUrl       String?
+  githubUrl         String?
+  websiteUrl        String?
+  resumeJson        Json?
+  summary           String?
+  education         String?
+  experience        String?
+  expectedSalary    String?
+  skills            String[]       @default([])
+  languages         String[]       @default(["Hindi", "English"])
+  projects          String?
+
+  // Employer company fields
+  companyName     String?
+  companyIndustry String?
+  companyWebsite  String?
+  companyAbout    String?
+  hiringPlan      String         @default("Professional")
+
+  postedJobs      Job[]          @relation("EmployerJobs")
+  applications    Application[]  @relation("CandidateApplications")
+  savedJobs       SavedJob[]
+  sentMessages    Message[]      @relation("SentMessages")
+  recvMessages    Message[]      @relation("ReceivedMessages")
+  notifications   Notification[]
+
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model Job {
+  id           String        @id @default(cuid())
+  title        String
+  company      String
+  logoText     String        @default("JC")
+  logoBg       String        @default("#6B21D6")
+  salary       String
+  city         String        @default("Patna")
+  location     String        @default("Patna, Bihar")
+  jobType      String        @default("Full-time")
+  experience   String        @default("Fresher")
+  category     String        @default("General")
+  vacancies    Int           @default(10)
+  status       String        @default("Active") // Active, Pending, Expired, Draft, Rejected
+  isApproved   Boolean       @default(true)
+  isFeatured   Boolean       @default(false)
+  hiringNow    Boolean       @default(true)
+  description  String[]      @default([])
+  requirements String[]      @default([])
+
+  employerId   String
+  employer     User          @relation("EmployerJobs", fields: [employerId], references: [id], onDelete: Cascade)
+  applications Application[]
+  savedBy      SavedJob[]
+
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+model Application {
+  id            String   @id @default(cuid())
+  status        String   @default("Under Review") // Under Review, Shortlisted, Interview, Hired, Rejected
+  interviewDate String?
+  interviewMode String?
+  interviewNote String?
+  jobId         String
+  candidateId   String
+  job           Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidate     User     @relation("CandidateApplications", fields: [candidateId], references: [id], onDelete: Cascade)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([jobId, candidateId])
+}
+
+model SavedJob {
+  id          String   @id @default(cuid())
+  jobId       String
+  candidateId String
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidate   User     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([jobId, candidateId])
+}
+
+model Message {
+  id         String   @id @default(cuid())
+  content    String
+  senderId   String
+  receiverId String
+  isRead     Boolean  @default(false)
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  body      String
+  type      String   @default("alert") // alert, interview, status, system
+  isRead    Boolean  @default(false)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
+
+model SupportTicket {
+  id        String   @id @default(cuid())
+  subject   String
+  message   String
+  userEmail String
+  category  String   @default("General") // General, Job Report, Billing, Verification
+  status    String   @default("Open") // Open, In Progress, Resolved
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PlatformSetting {
+  id              String  @id @default("default")
+  siteName        String  @default("Jobscrafter")
+  supportEmail    String  @default("support@jobscrafter.com")
+  autoApproveJobs Boolean @default(false)
+  maintenanceMode Boolean @default(false)
+  jobExpiryDays   Int     @default(30)
+}

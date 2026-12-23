@@ -1,0 +1,23 @@
+# Secrets & Environment Variables (NEVER COMMIT)
+.env
+.env.local
+.env.*.local
+backend/.env
+website/.env.local
+
+# Dependencies & Build Outputs
+node_modules/
+backend/node_modules/
+website/node_modules/
+backend/dist/
+website/.next/
+website/out/
+build/
+.dart_tool/
+.flutter-plugins*
+android/.gradle/
+
+# Reports & OS files
+*.docx
+.DS_Store
+Thumbs.db
